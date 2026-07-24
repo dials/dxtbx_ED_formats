@@ -42,7 +42,8 @@ def check_environment_variable(cls):
 
 class FormatTIFFgeneric(Format):
     """General-purpose TIFF image reader using tifffile. This will clash with
-    the dxtbx FormatTIFF tree for Rigaku/Bruker TIFFs."""
+    the dxtbx FormatTIFF tree for Rigaku/Bruker TIFFs. Intended as a base
+    class for functional TIFF readers"""
 
     @staticmethod
     def understand(image_file):
@@ -68,6 +69,12 @@ class FormatTIFFgeneric(Format):
             tif.close()
 
         return True
+
+    def _beam(self):
+        raise NotImplementedError
+
+    def _detector(self):
+        raise NotImplementedError
 
     def get_raw_data(self):
         """Get the pixel intensities"""
