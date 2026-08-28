@@ -99,8 +99,8 @@ def understand_tiff(cls, image_file, multi_page):
 
 class _TIFFReaderMixin:
     """Behaviour shared by the single page and the multi-page base classes:
-    recognising an image and converting a page of the TIFF into the raw data
-    expected by dxtbx."""
+    recognising an image, providing the dummy beam model and converting a page
+    of the TIFF into the raw data expected by dxtbx."""
 
     # The expected shape of a TIFF page, as (slow, fast). None matches any
     # shape.
@@ -110,12 +110,27 @@ class _TIFFReaderMixin:
     # means that the class is always active.
     check_environment = None
 
+    # Wavelength in Angstroms for the dummy beam. The default is for 200 keV
+    # electrons.
+    wavelength = 0.02508
+
     @classmethod
     def _understand_page(cls, page):
         """Hook for detector-specific checks on the first page of the TIFF,
         performed in addition to the image_shape test"""
 
         return True
+
+    def _beam(self):
+        """Dummy beam of electrons at the wavelength set for the class"""
+
+        return self._beam_factory.make_polarized_beam(
+            sample_to_source=(0.0, 0.0, 1.0),
+            wavelength=self.wavelength,
+            polarization=(0, 1, 0),
+            polarization_fraction=0.5,
+            probe=Probe.electron,
+        )
 
     def _convert_raw_data(self, raw_data):
         """Convert a page of the TIFF, read as a numpy array, into the flex
@@ -157,9 +172,6 @@ class FormatTIFFgeneric(_TIFFReaderMixin, Format):
         """Check to see if this looks like a TIFF format image with a single page"""
 
         return understand_tiff(cls, image_file, multi_page=False)
-
-    def _beam(self):
-        raise NotImplementedError
 
     def _detector(self):
         raise NotImplementedError
@@ -212,9 +224,6 @@ class FormatMultiPageTIFFgeneric(FormatMultiImage, _TIFFReaderMixin, Format):
         with tifffile.TiffFile(self._image_file) as tif:
             self._nframes = len(tif.pages)
 
-    def _beam(self):
-        raise NotImplementedError
-
     def _detector(self):
         raise NotImplementedError
 
@@ -261,18 +270,6 @@ class _Merlin:
         sure about the handedness yet"""
 
         return self._goniometer_factory.known_axis((0, 1, 0))
-
-    def _beam(self):
-        """Dummy beam, energy 200 keV"""
-
-        wavelength = 0.02508
-        return self._beam_factory.make_polarized_beam(
-            sample_to_source=(0.0, 0.0, 1.0),
-            wavelength=wavelength,
-            polarization=(0, 1, 0),
-            polarization_fraction=0.5,
-            probe=Probe.electron,
-        )
 
     def _detector(self):
         """Dummy detector"""
@@ -429,18 +426,6 @@ class _Timepix512(_SplitPanels):
 
         return self._goniometer_factory.known_axis((0, 1, 0))
 
-    def _beam(self):
-        """Dummy beam, energy 200 keV"""
-
-        wavelength = 0.02508
-        return self._beam_factory.make_polarized_beam(
-            sample_to_source=(0.0, 0.0, 1.0),
-            wavelength=wavelength,
-            polarization=(0, 1, 0),
-            polarization_fraction=0.5,
-            probe=Probe.electron,
-        )
-
 
 class FormatTIFFgeneric_Timepix512(_Timepix512, FormatTIFFgeneric):
     """Single page TIFF images from a 512x512 pixel Timepix detector. See
@@ -478,18 +463,6 @@ class _Timepix516:
         sure about the handedness yet"""
 
         return self._goniometer_factory.known_axis((0, 1, 0))
-
-    def _beam(self):
-        """Dummy beam, energy 200 keV"""
-
-        wavelength = 0.02508
-        return self._beam_factory.make_polarized_beam(
-            sample_to_source=(0.0, 0.0, 1.0),
-            wavelength=wavelength,
-            polarization=(0, 1, 0),
-            polarization_fraction=0.5,
-            probe=Probe.electron,
-        )
 
     def _detector(self):
         """Dummy detector"""
@@ -534,18 +507,6 @@ class _ASI:
 
         return self._goniometer_factory.known_axis((0, 1, 0))
 
-    def _beam(self):
-        """Dummy beam, energy 200 keV"""
-
-        wavelength = 0.02508
-        return self._beam_factory.make_polarized_beam(
-            sample_to_source=(0.0, 0.0, 1.0),
-            wavelength=wavelength,
-            polarization=(0, 1, 0),
-            polarization_fraction=0.5,
-            probe=Probe.electron,
-        )
-
     def _detector(self):
         """Dummy detector"""
 
@@ -589,18 +550,6 @@ class _FEI_Tecnai_G2:
         sure about the handedness yet"""
 
         return self._goniometer_factory.known_axis((0, 1, 0))
-
-    def _beam(self):
-        """Dummy beam, energy 200 keV"""
-
-        wavelength = 0.02508
-        return self._beam_factory.make_polarized_beam(
-            sample_to_source=(0.0, 0.0, 1.0),
-            wavelength=wavelength,
-            polarization=(0, 1, 0),
-            polarization_fraction=0.5,
-            probe=Probe.electron,
-        )
 
     def _detector(self):
         """Dummy detector"""
@@ -761,18 +710,6 @@ class _Medipix512(_SplitPanels):
 
         return self._goniometer_factory.known_axis((0, 1, 0))
 
-    def _beam(self):
-        """Dummy beam, energy 200 keV"""
-
-        wavelength = 0.02508
-        return self._beam_factory.make_polarized_beam(
-            sample_to_source=(0.0, 0.0, 1.0),
-            wavelength=wavelength,
-            polarization=(0, 1, 0),
-            polarization_fraction=0.5,
-            probe=Probe.electron,
-        )
-
 
 class FormatTIFFgeneric_Medipix512(_Medipix512, FormatTIFFgeneric):
     """Single page TIFF images from a 512x512 pixel Medipix detector. See
@@ -806,18 +743,6 @@ class _Medipix514:
         sure about the handedness yet"""
 
         return self._goniometer_factory.known_axis((0, 1, 0))
-
-    def _beam(self):
-        """Dummy beam, energy 200 keV"""
-
-        wavelength = 0.02508
-        return self._beam_factory.make_polarized_beam(
-            sample_to_source=(0.0, 0.0, 1.0),
-            wavelength=wavelength,
-            polarization=(0, 1, 0),
-            polarization_fraction=0.5,
-            probe=Probe.electron,
-        )
 
     def _detector(self):
         """Dummy detector"""
@@ -869,18 +794,6 @@ class _Medipix516:
 
         return self._goniometer_factory.known_axis((0, 1, 0))
 
-    def _beam(self):
-        """Dummy beam, energy 200 keV"""
-
-        wavelength = 0.02508
-        return self._beam_factory.make_polarized_beam(
-            sample_to_source=(0.0, 0.0, 1.0),
-            wavelength=wavelength,
-            polarization=(0, 1, 0),
-            polarization_fraction=0.5,
-            probe=Probe.electron,
-        )
-
     def _detector(self):
         """Dummy detector"""
 
@@ -920,16 +833,6 @@ class _BlochwaveSim:
     def _goniometer(self):
         return self._goniometer_factory.known_axis((1, 0, 0))
 
-    def _beam(self):
-        wavelength = 0.02508
-        return self._beam_factory.make_polarized_beam(
-            sample_to_source=(0.0, 0.0, 1.0),
-            wavelength=wavelength,
-            polarization=(0, 1, 0),
-            polarization_fraction=0.5,
-            probe=Probe.electron,
-        )
-
     def _detector(self):
         pixel_size = 0.028, 0.028
         image_size = (2048, 2048)
@@ -959,18 +862,6 @@ class _UED:
 
     check_environment = "UED_TIFF"
     image_shape = (1300, 1340)
-
-    def _beam(self):
-        """Dummy beam, energy 200 keV"""
-
-        wavelength = 0.02508
-        return self._beam_factory.make_polarized_beam(
-            sample_to_source=(0.0, 0.0, 1.0),
-            wavelength=wavelength,
-            polarization=(0, 1, 0),
-            polarization_fraction=0.5,
-            probe=Probe.electron,
-        )
 
     def _detector(self):
         """Dummy detector"""
@@ -1005,18 +896,7 @@ class _UED_BNL:
 
     check_environment = "UED_BNL_TIFF"
     image_shape = (512, 512)
-
-    def _beam(self):
-        """Dummy beam, energy 200 keV"""
-
-        wavelength = 0.03569
-        return self._beam_factory.make_polarized_beam(
-            sample_to_source=(0.0, 0.0, 1.0),
-            wavelength=wavelength,
-            polarization=(0, 1, 0),
-            polarization_fraction=0.5,
-            probe=Probe.electron,
-        )
+    wavelength = 0.03569
 
     def _detector(self):
         """Dummy detector"""
@@ -1060,18 +940,6 @@ class _GatanK3:
 
         return self._goniometer_factory.known_axis((0, 1, 0))
 
-    def _beam(self):
-        """Dummy beam, energy 200 keV"""
-
-        wavelength = 0.02508
-        return self._beam_factory.make_polarized_beam(
-            sample_to_source=(0.0, 0.0, 1.0),
-            wavelength=wavelength,
-            polarization=(0, 1, 0),
-            polarization_fraction=0.5,
-            probe=Probe.electron,
-        )
-
     def _detector(self):
         """Dummy detector"""
 
@@ -1108,24 +976,13 @@ class _TVIPS4096:
 
     check_environment = "TVIPS4096_TIFF"
     image_shape = (4096, 4096)
+    wavelength = 0.019676  # 300 keV
 
     def _goniometer(self):
         """Dummy goniometer, 'vertical' as the images are viewed. The handedness
         of the rotation must be confirmed for each scope."""
 
         return self._goniometer_factory.known_axis((0, -1, 0))
-
-    def _beam(self):
-        """Dummy beam, energy 300 keV"""
-
-        wavelength = 0.019676
-        return self._beam_factory.make_polarized_beam(
-            sample_to_source=(0.0, 0.0, 1.0),
-            wavelength=wavelength,
-            polarization=(0, 1, 0),
-            polarization_fraction=0.5,
-            probe=Probe.electron,
-        )
 
     def _detector(self):
         """Dummy detector at 70 cm"""
