@@ -99,8 +99,8 @@ def understand_tiff(cls, image_file, multi_page):
 
 class _TIFFReaderMixin:
     """Behaviour shared by the single page and the multi-page base classes:
-    recognising an image, providing the dummy beam model and converting a page
-    of the TIFF into the raw data expected by dxtbx."""
+    recognising an image, providing the dummy goniometer and beam models and
+    converting a page of the TIFF into the raw data expected by dxtbx."""
 
     # The expected shape of a TIFF page, as (slow, fast). None matches any
     # shape.
@@ -114,12 +114,25 @@ class _TIFFReaderMixin:
     # electrons.
     wavelength = 0.02508
 
+    # Axis for the dummy goniometer. The default is 'vertical' as the images
+    # are viewed. None means that the class describes stills.
+    rotation_axis = (0, 1, 0)
+
     @classmethod
     def _understand_page(cls, page):
         """Hook for detector-specific checks on the first page of the TIFF,
         performed in addition to the image_shape test"""
 
         return True
+
+    def _goniometer(self):
+        """Dummy goniometer about the axis set for the class. The handedness
+        of the rotation must be confirmed for each scope."""
+
+        if self.rotation_axis is None:
+            return None
+
+        return self._goniometer_factory.known_axis(self.rotation_axis)
 
     def _beam(self):
         """Dummy beam of electrons at the wavelength set for the class"""
@@ -264,12 +277,6 @@ class _Merlin:
 
     check_environment = "QD_MERLIN_TIFF"
     image_shape = (512, 512)
-
-    def _goniometer(self):
-        """Dummy goniometer, 'vertical' as the images are viewed. Not completely
-        sure about the handedness yet"""
-
-        return self._goniometer_factory.known_axis((0, 1, 0))
 
     def _detector(self):
         """Dummy detector"""
@@ -420,12 +427,6 @@ class _Timepix512(_SplitPanels):
 
         return d
 
-    def _goniometer(self):
-        """Dummy goniometer, 'vertical' as the images are viewed. Not completely
-        sure about the handedness yet"""
-
-        return self._goniometer_factory.known_axis((0, 1, 0))
-
 
 class FormatTIFFgeneric_Timepix512(_Timepix512, FormatTIFFgeneric):
     """Single page TIFF images from a 512x512 pixel Timepix detector. See
@@ -457,12 +458,6 @@ class _Timepix516:
         mask_untrusted_rectangle(mask, 255, 261, 0, 516)
 
         return (mask,)
-
-    def _goniometer(self):
-        """Dummy goniometer, 'vertical' as the images are viewed. Not completely
-        sure about the handedness yet"""
-
-        return self._goniometer_factory.known_axis((0, 1, 0))
 
     def _detector(self):
         """Dummy detector"""
@@ -501,12 +496,6 @@ class _ASI:
         ImageDescription = page.tags[270]
         return "ImageCameraName: timepix" in ImageDescription.value
 
-    def _goniometer(self):
-        """Dummy goniometer, 'vertical' as the images are viewed. Not completely
-        sure about the handedness yet"""
-
-        return self._goniometer_factory.known_axis((0, 1, 0))
-
     def _detector(self):
         """Dummy detector"""
 
@@ -544,12 +533,6 @@ class _FEI_Tecnai_G2:
     def _understand_page(cls, page):
         OlympusSIS = page.tags[33560]
         return "Veleta" in OlympusSIS.value["cameraname"]
-
-    def _goniometer(self):
-        """Dummy goniometer, 'vertical' as the images are viewed. Not completely
-        sure about the handedness yet"""
-
-        return self._goniometer_factory.known_axis((0, 1, 0))
 
     def _detector(self):
         """Dummy detector"""
@@ -704,12 +687,6 @@ class _Medipix512(_SplitPanels):
 
         return d
 
-    def _goniometer(self):
-        """Dummy goniometer, 'vertical' as the images are viewed. Not completely
-        sure about the handedness yet"""
-
-        return self._goniometer_factory.known_axis((0, 1, 0))
-
 
 class FormatTIFFgeneric_Medipix512(_Medipix512, FormatTIFFgeneric):
     """Single page TIFF images from a 512x512 pixel Medipix detector. See
@@ -737,12 +714,6 @@ class _Medipix514:
 
     check_environment = "MEDIPIX514_TIFF"
     image_shape = (514, 514)
-
-    def _goniometer(self):
-        """Dummy goniometer, 'vertical' as the images are viewed. Not completely
-        sure about the handedness yet"""
-
-        return self._goniometer_factory.known_axis((0, 1, 0))
 
     def _detector(self):
         """Dummy detector"""
@@ -788,12 +759,6 @@ class _Medipix516:
     check_environment = "MEDIPIX516_TIFF"
     image_shape = (516, 516)
 
-    def _goniometer(self):
-        """Dummy goniometer, 'vertical' as the images are viewed. Not completely
-        sure about the handedness yet"""
-
-        return self._goniometer_factory.known_axis((0, 1, 0))
-
     def _detector(self):
         """Dummy detector"""
 
@@ -829,9 +794,7 @@ class _BlochwaveSim:
 
     check_environment = "BLOCHWAVE_TIFF"
     image_shape = (2048, 2048)
-
-    def _goniometer(self):
-        return self._goniometer_factory.known_axis((1, 0, 0))
+    rotation_axis = (1, 0, 0)
 
     def _detector(self):
         pixel_size = 0.028, 0.028
@@ -862,6 +825,7 @@ class _UED:
 
     check_environment = "UED_TIFF"
     image_shape = (1300, 1340)
+    rotation_axis = None
 
     def _detector(self):
         """Dummy detector"""
@@ -897,6 +861,7 @@ class _UED_BNL:
     check_environment = "UED_BNL_TIFF"
     image_shape = (512, 512)
     wavelength = 0.03569
+    rotation_axis = None
 
     def _detector(self):
         """Dummy detector"""
@@ -933,12 +898,6 @@ class _GatanK3:
 
     check_environment = "GATANK3_TIFF"
     image_shape = (1500, 1500)
-
-    def _goniometer(self):
-        """Dummy goniometer, 'vertical' as the images are viewed. Not completely
-        sure about the handedness yet"""
-
-        return self._goniometer_factory.known_axis((0, 1, 0))
 
     def _detector(self):
         """Dummy detector"""
@@ -977,12 +936,7 @@ class _TVIPS4096:
     check_environment = "TVIPS4096_TIFF"
     image_shape = (4096, 4096)
     wavelength = 0.019676  # 300 keV
-
-    def _goniometer(self):
-        """Dummy goniometer, 'vertical' as the images are viewed. The handedness
-        of the rotation must be confirmed for each scope."""
-
-        return self._goniometer_factory.known_axis((0, -1, 0))
+    rotation_axis = (0, -1, 0)
 
     def _detector(self):
         """Dummy detector at 70 cm"""
