@@ -543,6 +543,7 @@ class _ASI:
             wavelength=wavelength,
             polarization=(0, 1, 0),
             polarization_fraction=0.5,
+            probe=Probe.electron,
         )
 
     def _detector(self):
@@ -598,6 +599,7 @@ class _FEI_Tecnai_G2:
             wavelength=wavelength,
             polarization=(0, 1, 0),
             polarization_fraction=0.5,
+            probe=Probe.electron,
         )
 
     def _detector(self):
